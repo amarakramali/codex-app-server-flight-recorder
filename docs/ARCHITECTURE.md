@@ -1,7 +1,9 @@
 # Codex App Server Flight Recorder Architecture
 
-Status: accepted for MVP implementation  
-Target release: `v0.1.0`  
+Status: accepted for MVP implementation
+
+Target release: `v0.1.0`
+
 Last updated: 2026-07-30
 
 ## 1. Purpose
