@@ -25,3 +25,6 @@ and this project adheres to
   optional active-turn silence classification.
 - Single-forward `SIGINT`/`SIGTERM` handling, deterministic signal exit codes,
   parent-output disconnect termination, and final trace draining.
+- Offline clean-install verification against the packed CLI, including relay
+  byte equality, privacy canaries, rendering, strict exit codes, and overwrite
+  protection.

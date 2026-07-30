@@ -51,6 +51,10 @@ npm install
 npm run check
 ```
 
+`npm run check` also packs the project, installs that tarball into a clean
+temporary consumer with lifecycle scripts disabled, and exercises the installed
+CLI end to end.
+
 ## Privacy principle
 
 The trace artifact is value-free by construction. It stores recognized public
