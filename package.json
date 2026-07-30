@@ -11,6 +11,8 @@
   },
   "files": [
     "dist",
+    "demo",
+    "docs/assets/flight-recorder-report.svg",
     "CHANGELOG.md",
     "LICENSE",
     "README.md",
@@ -23,6 +25,7 @@
     "build": "npm run clean && tsc -p tsconfig.build.json",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build && npm pack --dry-run && npm run verify:package",
     "clean": "node ./scripts/clean.mjs",
+    "demo": "npm run build && node ./scripts/generate-demo.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint .",

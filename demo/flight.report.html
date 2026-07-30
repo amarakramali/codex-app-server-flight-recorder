@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Codex App Server Flight Report</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#151d31;--line:#293653;--text:#eef3ff;--muted:#9eabc4;--accent:#78d5c5;--error:#ff8f9c;--warning:#ffd479}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif}main{max-width:1180px;margin:auto;padding:40px 24px 80px}h1{font-size:clamp(2rem,5vw,3.6rem);line-height:1.05;margin:.2em 0}h2{margin-top:2.2rem}.eyebrow{color:var(--accent);font-weight:700;letter-spacing:.12em;text-transform:uppercase}.lede,.muted{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:28px 0}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}.metric{font-size:1.8rem;font-weight:750}.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:14px}table{width:100%;border-collapse:collapse;background:var(--panel)}th,td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.08em}code{color:var(--accent)}.badge{padding:.2em .55em;border-radius:999px;background:#25314a}.badge.error{color:var(--error)}.badge.warning{color:var(--warning)}.badge.info{color:var(--accent)}.empty{padding:20px;background:var(--panel);border-radius:14px}.privacy{margin-top:32px;padding:18px;border-left:4px solid var(--accent);background:var(--panel)}@media(max-width:700px){main{padding:24px 14px}th,td{padding:10px 9px}}
+</style>
+</head>
+<body>
+<main>
+<p class="eyebrow">Value-free protocol diagnostics</p>
+<h1>Codex App Server Flight Report</h1>
+<p class="lede">A local lifecycle view generated from sanitized trace format v1. Capture status: <strong>Complete</strong>.</p>
+<section class="grid" aria-label="Capture summary">
+<div class="card"><div class="muted">Events</div><div class="metric">14</div></div>
+<div class="card"><div class="muted">Duration</div><div class="metric">5612 ms</div></div>
+<div class="card"><div class="muted">Anomaly types</div><div class="metric">3</div></div>
+<div class="card"><div class="muted">Open at exit</div><div class="metric">1</div></div>
+<div class="card"><div class="muted">Transitions</div><div class="metric">19</div></div>
+<div class="card"><div class="muted">Observed bytes</div><div class="metric">1723</div></div>
+</section>
+<section><h2>Anomalies</h2><table><thead><tr><th>Severity</th><th>Code</th><th>Count</th><th>First event</th></tr></thead><tbody><tr><td><span class="badge error">error</span></td><td><code>SERVER_OVERLOADED</code></td><td>1</td><td>#13</td></tr><tr><td><span class="badge error">error</span></td><td><code>TURN_NOT_COMPLETED</code></td><td>1</td><td>#14</td></tr><tr><td><span class="badge info">info</span></td><td><code>LONG_ACTIVE_TURN_SILENCE</code></td><td>1</td><td>#13</td></tr></tbody></table></section>
+<section><h2>Lifecycle timeline</h2><div class="table-wrap"><table><thead><tr><th>Event</th><th>Time</th><th>Direction</th><th>Kind</th><th>Method</th><th>References and transitions</th><th>Anomalies</th></tr></thead><tbody><tr><td>#1</td><td>0 ms</td><td>client-to-server</td><td>client-request</td><td>initialize</td><td>request-1 · connection: opened → initialize-seen; request-1: new → pending</td><td>—</td></tr><tr><td>#2</td><td>24 ms</td><td>server-to-client</td><td>response-result</td><td>—</td><td>request-1 · request-1: pending → resolved</td><td>—</td></tr><tr><td>#3</td><td>31 ms</td><td>client-to-server</td><td>notification</td><td>initialized</td><td>connection: initialize-seen → initialized-seen</td><td>—</td></tr><tr><td>#4</td><td>84 ms</td><td>client-to-server</td><td>client-request</td><td>thread/start</td><td>request-2, thread-1 · request-2: new → pending; thread-1: new → known</td><td>—</td></tr><tr><td>#5</td><td>116 ms</td><td>server-to-client</td><td>response-result</td><td>—</td><td>request-2, thread-1 · request-2: pending → resolved; thread-1: known → started</td><td>—</td></tr><tr><td>#6</td><td>163 ms</td><td>client-to-server</td><td>client-request</td><td>turn/start</td><td>request-3, thread-1, turn-1 · request-3: new → pending; turn-1: new → requested</td><td>—</td></tr><tr><td>#7</td><td>201 ms</td><td>server-to-client</td><td>response-result</td><td>—</td><td>request-3, turn-1 · request-3: pending → resolved</td><td>—</td></tr><tr><td>#8</td><td>218 ms</td><td>server-to-client</td><td>notification</td><td>turn/started</td><td>thread-1, turn-1 · turn-1: requested → started</td><td>—</td></tr><tr><td>#9</td><td>406 ms</td><td>server-to-client</td><td>notification</td><td>item/started</td><td>item-1, thread-1, turn-1 · item-1: new → started</td><td>—</td></tr><tr><td>#10</td><td>684 ms</td><td>server-to-client</td><td>notification</td><td>item/agentMessage/delta</td><td>item-1, thread-1, turn-1 · item-1: started → delta-observed</td><td>—</td></tr><tr><td>#11</td><td>932 ms</td><td>server-to-client</td><td>notification</td><td>item/completed</td><td>item-1, thread-1, turn-1 · item-1: delta-observed → completed</td><td>—</td></tr><tr><td>#12</td><td>1126 ms</td><td>client-to-server</td><td>client-request</td><td>account/rateLimits/read</td><td>request-4 · request-4: new → pending</td><td>—</td></tr><tr><td>#13</td><td>5418 ms</td><td>server-to-client</td><td>response-error</td><td>—</td><td>request-4 · request-4: pending → errored</td><td>SERVER_OVERLOADED, LONG_ACTIVE_TURN_SILENCE</td></tr><tr><td>#14</td><td>5612 ms</td><td>internal</td><td>process</td><td>—</td><td>turn-1: started → open-at-exit; connection: initialized-seen → closed</td><td>TURN_NOT_COMPLETED</td></tr></tbody></table></div></section>
+<aside class="privacy"><strong>Privacy:</strong> This report contains only reviewed protocol vocabulary, structural metadata, bounded aliases, relative timing, and anomaly classifications. It contains no raw prompts, commands, paths, tokens, responses, or original identifiers.</aside>
+</main>
+</body>
+</html>

@@ -1,0 +1,85 @@
+{
+  "anomalies": [
+    {
+      "code": "SERVER_OVERLOADED",
+      "count": 1,
+      "firstSeq": 13,
+      "severity": "error"
+    },
+    {
+      "code": "TURN_NOT_COMPLETED",
+      "count": 1,
+      "firstSeq": 14,
+      "severity": "error"
+    },
+    {
+      "code": "LONG_ACTIVE_TURN_SILENCE",
+      "count": 1,
+      "firstSeq": 13,
+      "severity": "info"
+    }
+  ],
+  "complete": true,
+  "directions": {
+    "client-to-server": 5,
+    "internal": 1,
+    "server-to-client": 8
+  },
+  "durationMs": 5612,
+  "eventCount": 14,
+  "formatVersion": 1,
+  "kinds": {
+    "client-request": 4,
+    "malformed": 0,
+    "notification": 5,
+    "process": 1,
+    "response-error": 1,
+    "response-result": 3,
+    "server-request": 0,
+    "unknown": 0
+  },
+  "methods": [
+    {
+      "count": 1,
+      "method": "account/rateLimits/read"
+    },
+    {
+      "count": 1,
+      "method": "initialize"
+    },
+    {
+      "count": 1,
+      "method": "initialized"
+    },
+    {
+      "count": 1,
+      "method": "item/agentMessage/delta"
+    },
+    {
+      "count": 1,
+      "method": "item/completed"
+    },
+    {
+      "count": 1,
+      "method": "item/started"
+    },
+    {
+      "count": 1,
+      "method": "thread/start"
+    },
+    {
+      "count": 1,
+      "method": "turn/start"
+    },
+    {
+      "count": 1,
+      "method": "turn/started"
+    }
+  ],
+  "openAtExitCount": 1,
+  "payloadBytes": 1723,
+  "toolVersion": "0.1.0",
+  "traceFormatVersion": 1,
+  "transitionCount": 19,
+  "type": "summary"
+}

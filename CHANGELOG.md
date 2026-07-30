@@ -28,3 +28,5 @@ and this project adheres to
 - Offline clean-install verification against the packed CLI, including relay
   byte equality, privacy canaries, rendering, strict exit codes, and overwrite
   protection.
+- Complete product documentation and a reproducible stalled-turn demo generated
+  by the real strict report renderer.

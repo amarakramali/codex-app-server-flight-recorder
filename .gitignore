@@ -5,3 +5,6 @@ node_modules/
 *.summary.json
 *.trace.jsonl
 *.tgz
+!demo/flight.report.html
+!demo/flight.summary.json
+!demo/flight.trace.jsonl
