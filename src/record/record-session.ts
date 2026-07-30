@@ -12,6 +12,12 @@ import {
   type QueuedObservation,
 } from "./observation-queue.js";
 import { TraceWriter } from "./trace-writer.js";
+import {
+  childExitCode,
+  PROCESS_SIGNAL_SOURCE,
+  type SignalSource,
+  TransportLifecycle,
+} from "./transport-lifecycle.js";
 
 export const DEFAULT_MAX_OBSERVED_LINE_BYTES = 1024 * 1024;
 export const DEFAULT_MAX_PENDING_OBSERVATIONS = 256;
@@ -26,6 +32,7 @@ export interface RecordSessionOptions {
   readonly output: Writable;
   readonly outputPrefix: string;
   readonly silenceThresholdMs?: number;
+  readonly signalSource?: SignalSource;
   readonly toolVersion: string;
 }
 
@@ -182,6 +189,16 @@ export async function recordSession(
   options.input.pipe(clientObserver).pipe(child.stdin);
   child.stdout.pipe(serverObserver).pipe(options.output, { end: false });
   child.stderr.pipe(options.errorOutput, { end: false });
+  const transportLifecycle = new TransportLifecycle({
+    childEvents: child,
+    killChild: (signal) => child.kill(signal),
+    onOutputDisconnect: () => {
+      serverObserver.unpipe(options.output);
+      serverObserver.resume();
+    },
+    outputEvents: options.output,
+    signalSource: options.signalSource ?? PROCESS_SIGNAL_SOURCE,
+  });
 
   child.stdin.on("error", (error: NodeJS.ErrnoException) => {
     if (error.code !== "EPIPE") {
@@ -195,6 +212,7 @@ export async function recordSession(
   try {
     childResult = await waitForChild(child);
   } catch {
+    transportLifecycle.dispose();
     options.input.unpipe(clientObserver);
     clientObserver.unpipe(child.stdin);
     child.stdout.unpipe(serverObserver);
@@ -208,6 +226,7 @@ export async function recordSession(
     );
   }
 
+  transportLifecycle.dispose();
   options.input.unpipe(clientObserver);
   clientObserver.unpipe(child.stdin);
   if (!clientObserver.writableEnded) {
@@ -220,7 +239,7 @@ export async function recordSession(
     finished(child.stderr).catch(() => undefined),
   ]);
 
-  const exitCode = childResult.code ?? (childResult.signal === null ? 1 : 128);
+  const exitCode = childExitCode(childResult.code, childResult.signal);
   await observationQueue.close();
   await writer.append(
     analyzer.analyze(

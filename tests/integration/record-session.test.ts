@@ -1,3 +1,4 @@
+import { EventEmitter } from "node:events";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -6,9 +7,32 @@ import { PassThrough } from "node:stream";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { recordSession } from "../../src/record/record-session.js";
+import type {
+  ForwardedSignal,
+  SignalSource,
+} from "../../src/record/transport-lifecycle.js";
 import { readTrace } from "../../src/report/trace-reader.js";
 
 const temporaryDirectories: string[] = [];
+
+class FakeSignalSource extends EventEmitter implements SignalSource {
+  override off(signal: ForwardedSignal, listener: () => void): this {
+    return super.off(signal, listener);
+  }
+
+  override on(signal: ForwardedSignal, listener: () => void): this {
+    return super.on(signal, listener);
+  }
+}
+
+async function waitForListener(
+  source: EventEmitter,
+  signal: ForwardedSignal,
+): Promise<void> {
+  while (source.listenerCount(signal) === 0) {
+    await new Promise<void>((resolve) => setImmediate(resolve));
+  }
+}
 
 async function temporaryDirectory(): Promise<string> {
   const directory = await mkdtemp(join(tmpdir(), "codex-flight-recorder-"));
@@ -210,6 +234,7 @@ describe("recordSession", () => {
 
   it("reports child spawn failures without copying the command", async () => {
     const directory = await temporaryDirectory();
+    const signals = new FakeSignalSource();
     const secretCommand =
       "definitely-not-a-command-SECRET_CHILD_COMMAND_CANARY";
 
@@ -220,6 +245,7 @@ describe("recordSession", () => {
       input: new PassThrough(),
       output: new PassThrough(),
       outputPrefix: join(directory, "spawn-failure"),
+      signalSource: signals,
       toolVersion: "0.1.0-test",
     });
 
@@ -228,5 +254,69 @@ describe("recordSession", () => {
       safeMessage: "Cannot start the requested App Server command.",
     });
     await expect(promise).rejects.not.toThrow(secretCommand);
+    expect(signals.listenerCount("SIGINT")).toBe(0);
+    expect(signals.listenerCount("SIGTERM")).toBe(0);
+  });
+
+  it("forwards SIGTERM once, flushes the trace, and removes listeners", async () => {
+    const directory = await temporaryDirectory();
+    const input = new PassThrough();
+    const signals = new FakeSignalSource();
+    const resultPromise = recordSession({
+      childArguments: ["-e", "setInterval(()=>{},1000)"],
+      childCommand: process.execPath,
+      errorOutput: new PassThrough(),
+      input,
+      output: new PassThrough(),
+      outputPrefix: join(directory, "signal"),
+      signalSource: signals,
+      toolVersion: "0.1.0-test",
+    });
+    input.end();
+    await waitForListener(signals, "SIGTERM");
+
+    signals.emit("SIGTERM");
+    signals.emit("SIGTERM");
+    const result = await resultPromise;
+    const trace = await readTrace(result.tracePath);
+
+    expect(result.exitCode).toBe(143);
+    expect(trace.complete).toBe(true);
+    expect(trace.events.at(-1)).toMatchObject({
+      anomalies: expect.arrayContaining(["CHILD_EXIT_NONZERO"]),
+      kind: "process",
+      status: "failed",
+    });
+    expect(signals.listenerCount("SIGINT")).toBe(0);
+    expect(signals.listenerCount("SIGTERM")).toBe(0);
+  });
+
+  it("terminates and finalizes when the parent output disconnects", async () => {
+    const directory = await temporaryDirectory();
+    const input = new PassThrough();
+    const output = new PassThrough();
+    const signals = new FakeSignalSource();
+    const resultPromise = recordSession({
+      childArguments: ["-e", "setInterval(()=>{},1000)"],
+      childCommand: process.execPath,
+      errorOutput: new PassThrough(),
+      input,
+      output,
+      outputPrefix: join(directory, "disconnect"),
+      signalSource: signals,
+      toolVersion: "0.1.0-test",
+    });
+    input.end();
+    await waitForListener(signals, "SIGTERM");
+
+    output.destroy();
+    const result = await resultPromise;
+
+    expect(result.exitCode).toBe(143);
+    await expect(readTrace(result.tracePath)).resolves.toMatchObject({
+      complete: true,
+    });
+    expect(signals.listenerCount("SIGINT")).toBe(0);
+    expect(signals.listenerCount("SIGTERM")).toBe(0);
   });
 });

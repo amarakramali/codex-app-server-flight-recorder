@@ -24,6 +24,11 @@ while a turn remains active. Diagnostic observation uses a bounded queue; if it
 overloads, protocol bytes still relay unchanged and the trace records only an
 aggregate dropped-observation count.
 
+During capture, the recorder forwards the first `SIGINT` or `SIGTERM` to the App
+Server, drains the sanitized trace, and returns the preserved signal exit code
+(`130` or `143`). A closed parent output is treated as a disconnect: the child
+is terminated while any remaining observed output is locally drained.
+
 ```sh
 codex-flight-recorder render ./flight.trace.jsonl \
   --output ./flight.report.html

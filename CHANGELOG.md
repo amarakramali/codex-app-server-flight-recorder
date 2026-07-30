@@ -23,3 +23,5 @@ and this project adheres to
   atomically published script-free HTML lifecycle reports.
 - Bounded asynchronous observation with aggregate backpressure-drop events and
   optional active-turn silence classification.
+- Single-forward `SIGINT`/`SIGTERM` handling, deterministic signal exit codes,
+  parent-output disconnect termination, and final trace draining.
