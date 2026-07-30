@@ -7,9 +7,14 @@ import { LifecycleAnalyzer } from "../analyze/lifecycle-analyzer.js";
 import { TraceSanitizer } from "../protocol/sanitize.js";
 import type { Direction } from "../protocol/trace-types.js";
 import { LineObserver, ObservingTransform } from "./line-observer.js";
+import {
+  ObservationQueue,
+  type QueuedObservation,
+} from "./observation-queue.js";
 import { TraceWriter } from "./trace-writer.js";
 
 export const DEFAULT_MAX_OBSERVED_LINE_BYTES = 1024 * 1024;
+export const DEFAULT_MAX_PENDING_OBSERVATIONS = 256;
 
 export interface RecordSessionOptions {
   readonly childArguments: readonly string[];
@@ -17,8 +22,10 @@ export interface RecordSessionOptions {
   readonly errorOutput: Writable;
   readonly input: Readable;
   readonly maxObservedLineBytes?: number;
+  readonly maxPendingObservations?: number;
   readonly output: Writable;
   readonly outputPrefix: string;
+  readonly silenceThresholdMs?: number;
   readonly toolVersion: string;
 }
 
@@ -42,42 +49,39 @@ export class RecordSessionError extends Error {
 
 function observe(
   direction: Exclude<Direction, "internal">,
-  sanitizer: TraceSanitizer,
-  analyzer: LifecycleAnalyzer,
-  writer: TraceWriter,
-  startedAt: number,
+  queue: ObservationQueue<ProtocolObservation>,
   maxLineBytes: number,
+  now: () => number,
 ): ObservingTransform {
-  const now = () => performance.now() - startedAt;
   return new ObservingTransform(
     new LineObserver({
       maxLineBytes,
       onLine: ({ line, payloadBytes }) => {
-        writer.append(
-          analyzer.analyze(
-            sanitizer.sanitizeLine({
-              atMs: now(),
-              direction,
-              line,
-              payloadBytes,
-            }),
-          ),
-        );
+        queue.enqueue({
+          atMs: now(),
+          direction,
+          kind: "line",
+          line,
+          payloadBytes,
+        });
       },
       onOversize: ({ payloadBytes }) => {
-        writer.append(
-          analyzer.analyze(
-            sanitizer.skippedOversize({
-              atMs: now(),
-              direction,
-              payloadBytes,
-            }),
-          ),
-        );
+        queue.enqueue({
+          atMs: now(),
+          direction,
+          kind: "oversize",
+          payloadBytes,
+        });
       },
     }),
   );
 }
+
+type ProtocolObservation = QueuedObservation &
+  (
+    | { readonly kind: "line"; readonly line: Buffer }
+    | { readonly kind: "oversize" }
+  );
 
 function waitForChild(
   child: ReturnType<typeof spawn>,
@@ -114,9 +118,47 @@ export async function recordSession(
 
   const startedAt = performance.now();
   const sanitizer = new TraceSanitizer();
-  const analyzer = new LifecycleAnalyzer();
+  const analyzer = new LifecycleAnalyzer(
+    options.silenceThresholdMs === undefined
+      ? {}
+      : { silenceThresholdMs: options.silenceThresholdMs },
+  );
   const maxLineBytes =
     options.maxObservedLineBytes ?? DEFAULT_MAX_OBSERVED_LINE_BYTES;
+  const maxPendingObservations =
+    options.maxPendingObservations ?? DEFAULT_MAX_PENDING_OBSERVATIONS;
+  const now = () => performance.now() - startedAt;
+  const observationQueue = new ObservationQueue<ProtocolObservation>({
+    maxPendingObservations,
+    onDropped: async ({ atMs, direction, observations, payloadBytes }) => {
+      await writer.append(
+        analyzer.analyze(
+          sanitizer.droppedBackpressure({
+            atMs,
+            direction,
+            observations,
+            payloadBytes,
+          }),
+        ),
+      );
+    },
+    process: async (observation) => {
+      const event =
+        observation.kind === "line"
+          ? sanitizer.sanitizeLine({
+              atMs: observation.atMs,
+              direction: observation.direction,
+              line: observation.line,
+              payloadBytes: observation.payloadBytes,
+            })
+          : sanitizer.skippedOversize({
+              atMs: observation.atMs,
+              direction: observation.direction,
+              payloadBytes: observation.payloadBytes,
+            });
+      await writer.append(analyzer.analyze(event));
+    },
+  });
 
   const child = spawn(options.childCommand, [...options.childArguments], {
     env: process.env,
@@ -126,19 +168,15 @@ export async function recordSession(
 
   const clientObserver = observe(
     "client-to-server",
-    sanitizer,
-    analyzer,
-    writer,
-    startedAt,
+    observationQueue,
     maxLineBytes,
+    now,
   );
   const serverObserver = observe(
     "server-to-client",
-    sanitizer,
-    analyzer,
-    writer,
-    startedAt,
+    observationQueue,
     maxLineBytes,
+    now,
   );
 
   options.input.pipe(clientObserver).pipe(child.stdin);
@@ -159,6 +197,10 @@ export async function recordSession(
   } catch {
     options.input.unpipe(clientObserver);
     clientObserver.unpipe(child.stdin);
+    child.stdout.unpipe(serverObserver);
+    clientObserver.destroy();
+    serverObserver.destroy();
+    await observationQueue.close().catch(() => undefined);
     await writer.close().catch(() => undefined);
     throw new RecordSessionError(
       69,
@@ -173,12 +215,14 @@ export async function recordSession(
   }
 
   await Promise.all([
+    finished(clientObserver).catch(() => undefined),
     finished(serverObserver).catch(() => undefined),
     finished(child.stderr).catch(() => undefined),
   ]);
 
   const exitCode = childResult.code ?? (childResult.signal === null ? 1 : 128);
-  writer.append(
+  await observationQueue.close();
+  await writer.append(
     analyzer.analyze(
       sanitizer.childExit(performance.now() - startedAt, exitCode),
     ),

@@ -148,6 +148,30 @@ describe("renderReport", () => {
     });
   });
 
+  it("requires an aggregate count for backpressure-drop anomalies", async () => {
+    const directory = await temporaryDirectory();
+    const tracePath = join(directory, "invalid-drop.trace.jsonl");
+    await writeFile(
+      tracePath,
+      jsonl([
+        header(),
+        {
+          anomalies: ["OBSERVATION_DROPPED_BACKPRESSURE"],
+          atMs: 0,
+          direction: "client-to-server",
+          kind: "unknown",
+          payloadBytes: 100,
+          seq: 1,
+          shape: [],
+          type: "event",
+        },
+      ]),
+      "utf8",
+    );
+
+    await expect(readTrace(tracePath)).rejects.toMatchObject({ exitCode: 65 });
+  });
+
   it("does not overwrite an existing report or leave the sibling summary", async () => {
     const directory = await temporaryDirectory();
     const tracePath = join(directory, "flight.trace.jsonl");

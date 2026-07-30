@@ -34,7 +34,7 @@ const HELP = `Codex App Server Flight Recorder
 Privacy-first lifecycle traces for Codex App Server clients.
 
 Usage:
-  codex-flight-recorder record --output <prefix> [--max-observed-line-bytes <bytes>] -- <command> [arguments...]
+  codex-flight-recorder record --output <prefix> [--max-observed-line-bytes <bytes>] [--silence-threshold-ms <milliseconds>] -- <command> [arguments...]
   codex-flight-recorder render <trace.jsonl> --output <report.html>
   codex-flight-recorder --help
   codex-flight-recorder --version
@@ -51,6 +51,7 @@ interface ParsedRecordArguments {
   readonly childCommand: string;
   readonly maxObservedLineBytes: number;
   readonly outputPrefix: string;
+  readonly silenceThresholdMs?: number;
 }
 
 interface ParsedRenderArguments {
@@ -88,6 +89,7 @@ export function parseRecordArguments(
 
   let outputPrefix: string | undefined;
   let maxObservedLineBytes = DEFAULT_MAX_OBSERVED_LINE_BYTES;
+  let silenceThresholdMs: number | undefined;
   for (let index = 0; index < recorderArguments.length; index += 1) {
     const argument = recorderArguments[index];
     if (argument === "--output" || argument === "-o") {
@@ -122,6 +124,21 @@ export function parseRecordArguments(
       continue;
     }
 
+    if (argument === "--silence-threshold-ms") {
+      const value = recorderArguments[index + 1];
+      const parsed =
+        value === undefined ? undefined : parsePositiveInteger(value);
+      if (parsed === undefined || silenceThresholdMs !== undefined) {
+        throw new RecordSessionError(
+          2,
+          "--silence-threshold-ms must be specified once as a positive safe integer.",
+        );
+      }
+      silenceThresholdMs = parsed;
+      index += 1;
+      continue;
+    }
+
     throw new RecordSessionError(
       2,
       "The record command received an unknown recorder option.",
@@ -140,6 +157,7 @@ export function parseRecordArguments(
     childCommand: child[0],
     maxObservedLineBytes,
     outputPrefix,
+    ...(silenceThresholdMs === undefined ? {} : { silenceThresholdMs }),
   };
 }
 

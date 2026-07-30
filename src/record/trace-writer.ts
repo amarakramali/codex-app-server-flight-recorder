@@ -13,7 +13,6 @@ export class TraceWriter {
   readonly #onFailure: () => void;
   #disabled = false;
   #failureReported = false;
-  #pending: Promise<void> = Promise.resolve();
 
   private constructor(handle: FileHandle, onFailure: () => void) {
     this.#handle = handle;
@@ -41,30 +40,24 @@ export class TraceWriter {
     return writer;
   }
 
-  append(record: TraceRecord): void {
+  async append(record: TraceRecord): Promise<void> {
     if (this.#disabled) {
       return;
     }
 
     const serialized = `${JSON.stringify(record)}\n`;
-    this.#pending = this.#pending.then(async () => {
-      if (this.#disabled) {
-        return;
+    try {
+      await this.#handle.writeFile(serialized, "utf8");
+    } catch {
+      this.#disabled = true;
+      if (!this.#failureReported) {
+        this.#failureReported = true;
+        this.#onFailure();
       }
-      try {
-        await this.#handle.writeFile(serialized, "utf8");
-      } catch {
-        this.#disabled = true;
-        if (!this.#failureReported) {
-          this.#failureReported = true;
-          this.#onFailure();
-        }
-      }
-    });
+    }
   }
 
   async close(): Promise<void> {
-    await this.#pending;
     await this.#handle.close();
   }
 }

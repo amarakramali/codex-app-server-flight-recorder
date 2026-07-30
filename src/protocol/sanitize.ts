@@ -214,6 +214,10 @@ export interface SkippedLineInput {
   readonly payloadBytes: number;
 }
 
+export interface DroppedObservationInput extends SkippedLineInput {
+  readonly observations: number;
+}
+
 export class TraceSanitizer {
   readonly #aliases = new AliasRegistry();
   #sequence = 0;
@@ -327,6 +331,20 @@ export class TraceSanitizer {
       anomalies: ["OBSERVATION_SKIPPED_OVERSIZE"],
       atMs: Math.max(0, Math.round(input.atMs)),
       direction: input.direction,
+      kind: "unknown",
+      payloadBytes: input.payloadBytes,
+      seq: ++this.#sequence,
+      shape: [],
+      type: "event",
+    };
+  }
+
+  droppedBackpressure(input: DroppedObservationInput): TraceEvent {
+    return {
+      anomalies: ["OBSERVATION_DROPPED_BACKPRESSURE"],
+      atMs: Math.max(0, Math.round(input.atMs)),
+      direction: input.direction,
+      droppedObservations: input.observations,
       kind: "unknown",
       payloadBytes: input.payloadBytes,
       seq: ++this.#sequence,

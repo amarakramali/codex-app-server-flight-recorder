@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { TraceEvent } from "../../src/protocol/trace-types.js";
 import { renderHtml } from "../../src/report/html.js";
-import { buildSummary } from "../../src/report/summary.js";
+import { anomalySeverity, buildSummary } from "../../src/report/summary.js";
 import type { TraceFile } from "../../src/report/trace-reader.js";
 
 function traceWith(events: readonly TraceEvent[]): TraceFile {
@@ -20,6 +20,11 @@ function traceWith(events: readonly TraceEvent[]): TraceFile {
 }
 
 describe("buildSummary", () => {
+  it("classifies diagnostic pressure and silence severities", () => {
+    expect(anomalySeverity("OBSERVATION_DROPPED_BACKPRESSURE")).toBe("warning");
+    expect(anomalySeverity("LONG_ACTIVE_TURN_SILENCE")).toBe("info");
+  });
+
   it("produces stable counts and prioritizes errors", () => {
     const trace = traceWith([
       {
@@ -98,5 +103,25 @@ describe("renderHtml", () => {
     expect(html).not.toContain(unsafeMethod);
     expect(html).not.toMatch(/<script\b/iu);
     expect(html).not.toMatch(/\b(?:href|src)=/iu);
+  });
+
+  it("shows aggregate dropped-observation counts", () => {
+    const trace = traceWith([
+      {
+        anomalies: ["OBSERVATION_DROPPED_BACKPRESSURE"],
+        atMs: 3,
+        direction: "client-to-server",
+        droppedObservations: 7,
+        kind: "unknown",
+        payloadBytes: 70,
+        seq: 1,
+        shape: [],
+        type: "event",
+      },
+    ]);
+
+    expect(renderHtml(trace, buildSummary(trace))).toContain(
+      "7 observations dropped",
+    );
   });
 });

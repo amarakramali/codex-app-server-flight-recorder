@@ -157,4 +157,23 @@ describe("TraceSanitizer", () => {
     });
     expect(JSON.stringify(event)).not.toContain(canary);
   });
+
+  it("emits only aggregate metadata for backpressure drops", () => {
+    const sanitizer = new TraceSanitizer();
+    expect(
+      sanitizer.droppedBackpressure({
+        atMs: 12,
+        direction: "client-to-server",
+        observations: 7,
+        payloadBytes: 700,
+      }),
+    ).toMatchObject({
+      anomalies: ["OBSERVATION_DROPPED_BACKPRESSURE"],
+      atMs: 12,
+      direction: "client-to-server",
+      droppedObservations: 7,
+      payloadBytes: 700,
+      shape: [],
+    });
+  });
 });

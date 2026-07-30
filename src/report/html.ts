@@ -12,11 +12,15 @@ function escapeHtml(value: string | number): string {
 }
 
 function eventDetails(event: TraceEvent): string {
+  const dropped =
+    event.droppedObservations === undefined
+      ? ""
+      : `${event.droppedObservations} observations dropped`;
   const references = Object.values(event.refs ?? {}).join(", ");
   const transitions = (event.transitions ?? [])
     .map((item) => `${item.entity}: ${item.from} → ${item.to}`)
     .join("; ");
-  return [references, transitions]
+  return [dropped, references, transitions]
     .filter((value) => value.length > 0)
     .join(" · ");
 }

@@ -11,6 +11,10 @@ type ConnectionState =
 type ServerRequestState = "answered" | "pending";
 type ActiveItemState = "delta-observed" | "started";
 
+export interface LifecycleAnalyzerOptions {
+  readonly silenceThresholdMs?: number;
+}
+
 interface PendingRequest {
   readonly method?: string;
   readonly origin: ProtocolDirection;
@@ -56,10 +60,35 @@ export class LifecycleAnalyzer {
   readonly #serverRequests = new Map<string, ServerRequestState>();
   readonly #threads = new Map<string, string>();
   readonly #turns = new Set<string>();
+  readonly #silenceThresholdMs: number | undefined;
+  #lastActiveTurnObservationAtMs: number | undefined;
+
+  constructor(options: LifecycleAnalyzerOptions = {}) {
+    if (
+      options.silenceThresholdMs !== undefined &&
+      (!Number.isSafeInteger(options.silenceThresholdMs) ||
+        options.silenceThresholdMs < 1)
+    ) {
+      throw new RangeError(
+        "silenceThresholdMs must be a positive safe integer",
+      );
+    }
+    this.#silenceThresholdMs = options.silenceThresholdMs;
+  }
 
   analyze(event: TraceEvent): TraceEvent {
     const anomalies = new Set(event.anomalies);
     const transitions: TraceTransition[] = [...(event.transitions ?? [])];
+
+    if (
+      this.#silenceThresholdMs !== undefined &&
+      this.#turns.size > 0 &&
+      this.#lastActiveTurnObservationAtMs !== undefined &&
+      event.atMs - this.#lastActiveTurnObservationAtMs >=
+        this.#silenceThresholdMs
+    ) {
+      addAnomaly(anomalies, "LONG_ACTIVE_TURN_SILENCE");
+    }
 
     this.#analyzeConnection(event, anomalies, transitions);
     this.#analyzeRequests(event, anomalies, transitions);
@@ -74,6 +103,9 @@ export class LifecycleAnalyzer {
     if (event.kind === "process") {
       this.#finalize(anomalies, transitions);
     }
+
+    this.#lastActiveTurnObservationAtMs =
+      this.#turns.size > 0 ? event.atMs : undefined;
 
     return {
       ...event,

@@ -38,15 +38,21 @@ export interface TraceSummary {
 
 const WARNING_ANOMALIES = new Set<AnomalyCode>([
   "ITEM_DELTA_BEFORE_START",
+  "OBSERVATION_DROPPED_BACKPRESSURE",
   "OBSERVATION_SKIPPED_OVERSIZE",
   "SERVER_REQUEST_NOT_RESOLVED",
   "TURN_EVENT_WITHOUT_START",
   "UNRESOLVED_REQUEST_AT_EXIT",
   "UNKNOWN_ENVELOPE",
 ]);
+const INFO_ANOMALIES = new Set<AnomalyCode>(["LONG_ACTIVE_TURN_SILENCE"]);
 
 export function anomalySeverity(code: AnomalyCode): AnomalySeverity {
-  return WARNING_ANOMALIES.has(code) ? "warning" : "error";
+  return INFO_ANOMALIES.has(code)
+    ? "info"
+    : WARNING_ANOMALIES.has(code)
+      ? "warning"
+      : "error";
 }
 
 export function buildSummary(trace: TraceFile): TraceSummary {

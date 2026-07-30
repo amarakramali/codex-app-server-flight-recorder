@@ -12,6 +12,7 @@ let sequence = 0;
 
 function event(options: {
   anomalies?: TraceEvent["anomalies"];
+  atMs?: number;
   direction?: Direction;
   errorCode?: number;
   kind?: MessageKind;
@@ -21,7 +22,7 @@ function event(options: {
 }): TraceEvent {
   return {
     anomalies: options.anomalies ?? [],
-    atMs: sequence,
+    atMs: options.atMs ?? sequence,
     direction: options.direction ?? "server-to-client",
     kind: options.kind ?? "notification",
     payloadBytes: 1,
@@ -63,6 +64,33 @@ function initialize(analyzer: LifecycleAnalyzer): void {
 }
 
 describe("LifecycleAnalyzer", () => {
+  it("classifies configured silence only while a turn is active", () => {
+    const analyzer = new LifecycleAnalyzer({ silenceThresholdMs: 100 });
+    initialize(analyzer);
+
+    const started = analyzer.analyze(
+      event({
+        atMs: 10,
+        method: "turn/started",
+        refs: { turn: "turn-1" },
+      }),
+    );
+    const quietCompletion = analyzer.analyze(
+      event({
+        atMs: 110,
+        method: "turn/completed",
+        refs: { turn: "turn-1" },
+      }),
+    );
+    const afterTurn = analyzer.analyze(
+      event({ atMs: 1_000, method: "thread/started" }),
+    );
+
+    expect(started.anomalies).not.toContain("LONG_ACTIVE_TURN_SILENCE");
+    expect(quietCompletion.anomalies).toContain("LONG_ACTIVE_TURN_SILENCE");
+    expect(afterTurn.anomalies).not.toContain("LONG_ACTIVE_TURN_SILENCE");
+  });
+
   it("enforces the one-time initialization handshake", () => {
     const analyzer = new LifecycleAnalyzer();
     const early = analyzer.analyze(

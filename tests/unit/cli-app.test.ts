@@ -54,6 +54,8 @@ describe("parseRecordArguments", () => {
         "flight",
         "--max-observed-line-bytes",
         "4096",
+        "--silence-threshold-ms",
+        "2500",
         "--",
         "codex",
         "app-server",
@@ -63,6 +65,7 @@ describe("parseRecordArguments", () => {
       childCommand: "codex",
       maxObservedLineBytes: 4096,
       outputPrefix: "flight",
+      silenceThresholdMs: 2500,
     });
   });
 
@@ -72,6 +75,10 @@ describe("parseRecordArguments", () => {
     [["--", "codex"], "requires --output"],
     [
       ["--output", "flight", "--max-observed-line-bytes", "0", "--", "codex"],
+      "positive safe integer",
+    ],
+    [
+      ["--output", "flight", "--silence-threshold-ms", "0", "--", "codex"],
       "positive safe integer",
     ],
     [["--wat", "value", "--", "codex"], "unknown recorder option"],

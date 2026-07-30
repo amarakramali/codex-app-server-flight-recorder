@@ -6,6 +6,7 @@ import { PassThrough } from "node:stream";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { recordSession } from "../../src/record/record-session.js";
+import { readTrace } from "../../src/report/trace-reader.js";
 
 const temporaryDirectories: string[] = [];
 
@@ -151,6 +152,60 @@ describe("recordSession", () => {
     await expect(readFile(`${outputPrefix}.trace.jsonl`, "utf8")).resolves.toBe(
       "existing",
     );
+  });
+
+  it("keeps relay bytes unchanged when bounded observation overloads", async () => {
+    const directory = await temporaryDirectory();
+    const outputPrefix = join(directory, "overload");
+    const input = new PassThrough();
+    const output = new PassThrough();
+    const outputChunks: Buffer[] = [];
+    output.on("data", (chunk: Buffer) => outputChunks.push(Buffer.from(chunk)));
+    const payload = Buffer.from(
+      Array.from({ length: 200 }, (_, index) =>
+        JSON.stringify({
+          method: "warning",
+          params: { message: `SECRET_DROP_CANARY_${index}` },
+        }),
+      ).join("\n") + "\n",
+    );
+
+    const resultPromise = recordSession({
+      childArguments: ["-e", "process.stdin.pipe(process.stdout)"],
+      childCommand: process.execPath,
+      errorOutput: new PassThrough(),
+      input,
+      maxPendingObservations: 1,
+      output,
+      outputPrefix,
+      toolVersion: "0.1.0-test",
+    });
+    input.end(payload);
+    const result = await resultPromise;
+    const trace = await readFile(result.tracePath, "utf8");
+    const events = trace
+      .trim()
+      .split("\n")
+      .slice(1)
+      .map((line) => JSON.parse(line) as Record<string, unknown>);
+    const dropEvents = events.filter(
+      (event) =>
+        Array.isArray(event.anomalies) &&
+        event.anomalies.includes("OBSERVATION_DROPPED_BACKPRESSURE"),
+    );
+
+    expect(Buffer.concat(outputChunks)).toEqual(payload);
+    expect(dropEvents.length).toBeGreaterThan(0);
+    expect(
+      dropEvents.reduce(
+        (sum, event) => sum + Number(event.droppedObservations),
+        0,
+      ),
+    ).toBeGreaterThan(0);
+    expect(trace).not.toContain("SECRET_DROP_CANARY");
+    await expect(readTrace(result.tracePath)).resolves.toMatchObject({
+      complete: true,
+    });
   });
 
   it("reports child spawn failures without copying the command", async () => {

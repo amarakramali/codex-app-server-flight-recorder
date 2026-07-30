@@ -19,6 +19,11 @@ The `record` command forwards binary stdio unchanged and writes
 `./flight.trace.jsonl`, a versioned value-free structural trace with lifecycle
 transitions and anomaly codes.
 
+Add `--silence-threshold-ms <milliseconds>` before `--` to classify long gaps
+while a turn remains active. Diagnostic observation uses a bounded queue; if it
+overloads, protocol bytes still relay unchanged and the trace records only an
+aggregate dropped-observation count.
+
 ```sh
 codex-flight-recorder render ./flight.trace.jsonl \
   --output ./flight.report.html

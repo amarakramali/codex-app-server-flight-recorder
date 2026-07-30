@@ -21,3 +21,5 @@ and this project adheres to
   open-at-exit anomalies.
 - Strict sanitized-trace validation, deterministic JSON summaries, and
   atomically published script-free HTML lifecycle reports.
+- Bounded asynchronous observation with aggregate backpressure-drop events and
+  optional active-turn silence classification.

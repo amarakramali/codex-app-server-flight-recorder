@@ -18,7 +18,9 @@ export type AnomalyCode =
   | "DUPLICATE_PENDING_REQUEST_ID"
   | "ITEM_DELTA_BEFORE_START"
   | "ITEM_NOT_COMPLETED"
+  | "LONG_ACTIVE_TURN_SILENCE"
   | "MALFORMED_JSON"
+  | "OBSERVATION_DROPPED_BACKPRESSURE"
   | "OBSERVATION_SKIPPED_OVERSIZE"
   | "PRE_INITIALIZE_TRAFFIC"
   | "REPEATED_INITIALIZE"
@@ -62,6 +64,7 @@ export interface TraceEvent {
   readonly anomalies: readonly AnomalyCode[];
   readonly atMs: number;
   readonly direction: Direction;
+  readonly droppedObservations?: number;
   readonly errorCode?: number;
   readonly kind: MessageKind;
   readonly method?: string;

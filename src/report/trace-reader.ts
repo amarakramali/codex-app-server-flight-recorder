@@ -23,7 +23,9 @@ const ANOMALY_CODES = new Set<AnomalyCode>([
   "DUPLICATE_PENDING_REQUEST_ID",
   "ITEM_DELTA_BEFORE_START",
   "ITEM_NOT_COMPLETED",
+  "LONG_ACTIVE_TURN_SILENCE",
   "MALFORMED_JSON",
+  "OBSERVATION_DROPPED_BACKPRESSURE",
   "OBSERVATION_SKIPPED_OVERSIZE",
   "PRE_INITIALIZE_TRAFFIC",
   "REPEATED_INITIALIZE",
@@ -285,7 +287,15 @@ function parseEvent(value: unknown): TraceEvent | undefined {
         "shape",
         "type",
       ],
-      ["errorCode", "method", "methodKnown", "refs", "status", "transitions"],
+      [
+        "droppedObservations",
+        "errorCode",
+        "method",
+        "methodKnown",
+        "refs",
+        "status",
+        "transitions",
+      ],
     ) ||
     value.type !== "event" ||
     !isNonNegativeSafeInteger(value.seq) ||
@@ -321,6 +331,11 @@ function parseEvent(value: unknown): TraceEvent | undefined {
       (typeof value.method !== "string" ||
         !/^unknown-method-(?:[1-9]\d*|overflow)$/u.test(value.method))) ||
     (value.errorCode !== undefined && !Number.isSafeInteger(value.errorCode)) ||
+    (value.droppedObservations !== undefined &&
+      (!isNonNegativeSafeInteger(value.droppedObservations) ||
+        value.droppedObservations === 0)) ||
+    anomalies.includes("OBSERVATION_DROPPED_BACKPRESSURE") !==
+      (value.droppedObservations !== undefined) ||
     (value.status !== undefined &&
       (typeof value.status !== "string" ||
         !SAFE_STATUS_VALUES.has(value.status))) ||
