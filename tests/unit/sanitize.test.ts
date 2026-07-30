@@ -106,6 +106,40 @@ describe("TraceSanitizer", () => {
     expect(JSON.stringify([request, response])).not.toContain("raw-request-id");
   });
 
+  it("aliases serverRequest/resolved requestId references", () => {
+    const sanitizer = new TraceSanitizer();
+    const rawRequestId = "SECRET_SERVER_REQUEST_ID_CANARY";
+    const requestLine = Buffer.from(
+      JSON.stringify({
+        id: rawRequestId,
+        method: "item/tool/requestUserInput",
+      }),
+    );
+    const resolvedLine = Buffer.from(
+      JSON.stringify({
+        method: "serverRequest/resolved",
+        params: { requestId: rawRequestId },
+      }),
+    );
+
+    const request = sanitizer.sanitizeLine({
+      atMs: 0,
+      direction: "server-to-client",
+      line: requestLine,
+      payloadBytes: requestLine.length,
+    });
+    const resolved = sanitizer.sanitizeLine({
+      atMs: 1,
+      direction: "server-to-client",
+      line: resolvedLine,
+      payloadBytes: resolvedLine.length,
+    });
+
+    expect(request.refs?.request).toBe("request-1");
+    expect(resolved.refs?.request).toBe("request-1");
+    expect(JSON.stringify([request, resolved])).not.toContain(rawRequestId);
+  });
+
   it("never copies malformed input into the trace event", () => {
     const sanitizer = new TraceSanitizer();
     const canary = "MALFORMED_SECRET_CANARY";

@@ -3,6 +3,7 @@ import { performance } from "node:perf_hooks";
 import type { Readable, Writable } from "node:stream";
 import { finished } from "node:stream/promises";
 
+import { LifecycleAnalyzer } from "../analyze/lifecycle-analyzer.js";
 import { TraceSanitizer } from "../protocol/sanitize.js";
 import type { Direction } from "../protocol/trace-types.js";
 import { LineObserver, ObservingTransform } from "./line-observer.js";
@@ -42,6 +43,7 @@ export class RecordSessionError extends Error {
 function observe(
   direction: Exclude<Direction, "internal">,
   sanitizer: TraceSanitizer,
+  analyzer: LifecycleAnalyzer,
   writer: TraceWriter,
   startedAt: number,
   maxLineBytes: number,
@@ -52,21 +54,25 @@ function observe(
       maxLineBytes,
       onLine: ({ line, payloadBytes }) => {
         writer.append(
-          sanitizer.sanitizeLine({
-            atMs: now(),
-            direction,
-            line,
-            payloadBytes,
-          }),
+          analyzer.analyze(
+            sanitizer.sanitizeLine({
+              atMs: now(),
+              direction,
+              line,
+              payloadBytes,
+            }),
+          ),
         );
       },
       onOversize: ({ payloadBytes }) => {
         writer.append(
-          sanitizer.skippedOversize({
-            atMs: now(),
-            direction,
-            payloadBytes,
-          }),
+          analyzer.analyze(
+            sanitizer.skippedOversize({
+              atMs: now(),
+              direction,
+              payloadBytes,
+            }),
+          ),
         );
       },
     }),
@@ -108,6 +114,7 @@ export async function recordSession(
 
   const startedAt = performance.now();
   const sanitizer = new TraceSanitizer();
+  const analyzer = new LifecycleAnalyzer();
   const maxLineBytes =
     options.maxObservedLineBytes ?? DEFAULT_MAX_OBSERVED_LINE_BYTES;
 
@@ -120,6 +127,7 @@ export async function recordSession(
   const clientObserver = observe(
     "client-to-server",
     sanitizer,
+    analyzer,
     writer,
     startedAt,
     maxLineBytes,
@@ -127,6 +135,7 @@ export async function recordSession(
   const serverObserver = observe(
     "server-to-client",
     sanitizer,
+    analyzer,
     writer,
     startedAt,
     maxLineBytes,
@@ -169,7 +178,11 @@ export async function recordSession(
   ]);
 
   const exitCode = childResult.code ?? (childResult.signal === null ? 1 : 128);
-  writer.append(sanitizer.childExit(performance.now() - startedAt, exitCode));
+  writer.append(
+    analyzer.analyze(
+      sanitizer.childExit(performance.now() - startedAt, exitCode),
+    ),
+  );
   await writer.close();
 
   return { captureFailed, exitCode, tracePath };

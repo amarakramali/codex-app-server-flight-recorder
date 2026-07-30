@@ -16,3 +16,6 @@ and this project adheres to
   value-free trace output, deterministic aliases, and safe spawn errors.
 - Byte-equality, framing, overwrite, argument-validation, and privacy-canary
   tests.
+- Codex lifecycle analysis for initialization, bidirectional request
+  correlation, server requests, threads, turns, items, overloads, and
+  open-at-exit anomalies.

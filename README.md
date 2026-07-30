@@ -2,10 +2,10 @@
 
 Privacy-first lifecycle traces for Codex App Server clients.
 
-The project now has a transparent local stdio relay and is building the
-lifecycle analyzer and static report that will correlate Codex connection,
-request, thread, turn, item, and approval lifecycles without persisting prompts,
-commands, paths, tokens, or original identifiers.
+The project now has a transparent local stdio relay and a Codex-specific
+lifecycle analyzer. It is building the summary and static report that will
+present connection, request, thread, turn, item, and approval lifecycles without
+persisting prompts, commands, paths, tokens, or original identifiers.
 
 The implementation is in active development and is not ready for installation or
 production use.
@@ -17,8 +17,9 @@ codex-flight-recorder record --output ./flight -- codex app-server
 ```
 
 The `record` command already forwards binary stdio unchanged and writes
-`./flight.trace.jsonl`, a versioned value-free structural trace. The static
-renderer is the next implementation phase:
+`./flight.trace.jsonl`, a versioned value-free structural trace with lifecycle
+transitions and anomaly codes. The static renderer is the next implementation
+phase:
 
 ```sh
 codex-flight-recorder render ./flight.trace.jsonl \

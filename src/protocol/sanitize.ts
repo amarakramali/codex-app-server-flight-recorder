@@ -273,11 +273,23 @@ export class TraceSanitizer {
       "request",
       requestIdentity(requestOrigin, parsed.id),
     );
+    const resolvedServerRequest =
+      methodValue === "serverRequest/resolved"
+        ? this.#aliases.alias(
+            "request",
+            requestIdentity(
+              "server-to-client",
+              getPath(parsed, ["params", "requestId"]),
+            ),
+          )
+        : undefined;
     const extractedReferences = extractReferences(parsed, this.#aliases);
     const refs: Record<string, string> = {
       ...(extractedReferences ?? {}),
     };
-    if (request !== undefined) {
+    if (resolvedServerRequest !== undefined) {
+      refs.request = resolvedServerRequest;
+    } else if (request !== undefined) {
       refs.request = request;
     }
 

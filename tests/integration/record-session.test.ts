@@ -106,9 +106,20 @@ describe("recordSession", () => {
     );
     expect(records.at(-1)).toEqual(
       expect.objectContaining({
+        anomalies: expect.arrayContaining([
+          "SERVER_REQUEST_UNANSWERED",
+          "UNRESOLVED_REQUEST_AT_EXIT",
+        ]),
         direction: "internal",
         kind: "process",
         status: "completed",
+        transitions: expect.arrayContaining([
+          {
+            entity: "connection",
+            from: "opened",
+            to: "closed",
+          },
+        ]),
       }),
     );
     for (const canary of canaries) {

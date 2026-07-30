@@ -15,8 +15,20 @@ export type MessageKind =
 
 export type AnomalyCode =
   | "CHILD_EXIT_NONZERO"
+  | "DUPLICATE_PENDING_REQUEST_ID"
+  | "ITEM_DELTA_BEFORE_START"
+  | "ITEM_NOT_COMPLETED"
   | "MALFORMED_JSON"
   | "OBSERVATION_SKIPPED_OVERSIZE"
+  | "PRE_INITIALIZE_TRAFFIC"
+  | "REPEATED_INITIALIZE"
+  | "SERVER_OVERLOADED"
+  | "SERVER_REQUEST_NOT_RESOLVED"
+  | "SERVER_REQUEST_UNANSWERED"
+  | "TURN_EVENT_WITHOUT_START"
+  | "TURN_NOT_COMPLETED"
+  | "UNMATCHED_RESPONSE"
+  | "UNRESOLVED_REQUEST_AT_EXIT"
   | "UNKNOWN_ENVELOPE";
 
 export interface TraceHeader {
@@ -40,6 +52,12 @@ export interface TraceReferences {
   readonly turn?: string;
 }
 
+export interface TraceTransition {
+  readonly entity: string;
+  readonly from: string;
+  readonly to: string;
+}
+
 export interface TraceEvent {
   readonly anomalies: readonly AnomalyCode[];
   readonly atMs: number;
@@ -53,6 +71,7 @@ export interface TraceEvent {
   readonly seq: number;
   readonly shape: readonly ShapeEntry[];
   readonly status?: string;
+  readonly transitions?: readonly TraceTransition[];
   readonly type: "event";
 }
 
