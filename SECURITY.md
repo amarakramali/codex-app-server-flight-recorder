@@ -20,3 +20,11 @@ reporting feature. Until then, retain the material locally.
 - Raw protocol values must never be persisted.
 - Unknown keys and identifiers must be collapsed or aliased before writing.
 - Diagnostic failure must not modify App Server traffic.
+
+## Automated checks
+
+Every pull request and push to `main` runs CodeQL plus a Gitleaks scan over the
+complete Git history. Gitleaks pull-request comments and finding artifacts are
+disabled so a detected secret is not copied into another surface. The
+cross-platform CI matrix also audits production dependencies after exercising
+the packed CLI in a clean temporary consumer.

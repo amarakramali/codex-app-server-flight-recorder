@@ -6,6 +6,8 @@ commands, paths, tokens, responses, or original identifiers.**
 [![Node.js 20+](https://img.shields.io/badge/Node.js-20%2B-5FA04E)](https://nodejs.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-2f81f7)](LICENSE)
 [![Runtime dependencies: 0](https://img.shields.io/badge/runtime_dependencies-0-78d5c5)](package.json)
+[![CI](https://github.com/amarakramali/codex-app-server-flight-recorder/actions/workflows/ci.yml/badge.svg)](https://github.com/amarakramali/codex-app-server-flight-recorder/actions/workflows/ci.yml)
+[![Security](https://github.com/amarakramali/codex-app-server-flight-recorder/actions/workflows/security.yml/badge.svg)](https://github.com/amarakramali/codex-app-server-flight-recorder/actions/workflows/security.yml)
 
 ![A Codex App Server Flight Recorder report preview showing an overloaded request and an unfinished turn](docs/assets/flight-recorder-report.svg)
 
@@ -238,6 +240,11 @@ npm audit --omit=dev
 integration tests, production build, package inspection, and an offline clean
 tarball installation. The installed CLI smoke verifies byte-identical relay,
 privacy canaries, rendering, strict exit codes, and overwrite protection.
+
+GitHub Actions repeats the complete gate on Ubuntu, Windows, and macOS with
+Node.js 20 and 24. A separate least-privilege workflow runs CodeQL and scans the
+complete Git history with Gitleaks. Dependabot tracks both the npm development
+toolchain and workflow actions.
 
 No authenticated Codex call is needed for development or CI.
 

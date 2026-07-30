@@ -30,3 +30,5 @@ and this project adheres to
   protection.
 - Complete product documentation and a reproducible stalled-turn demo generated
   by the real strict report renderer.
+- Cross-platform Node.js 20/24 CI, CodeQL analysis, full-history Gitleaks
+  scanning, and Dependabot maintenance for npm and GitHub Actions.
