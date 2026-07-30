@@ -2,17 +2,25 @@
 
 Privacy-first lifecycle traces for Codex App Server clients.
 
-The project is building a transparent local stdio relay that will correlate
-Codex connection, request, thread, turn, item, and approval lifecycles without
-persisting prompts, commands, paths, tokens, or original identifiers.
+The project now has a transparent local stdio relay and is building the
+lifecycle analyzer and static report that will correlate Codex connection,
+request, thread, turn, item, and approval lifecycles without persisting prompts,
+commands, paths, tokens, or original identifiers.
 
 The implementation is in active development and is not ready for installation or
 production use.
 
-## Planned CLI
+## Development CLI
 
 ```sh
 codex-flight-recorder record --output ./flight -- codex app-server
+```
+
+The `record` command already forwards binary stdio unchanged and writes
+`./flight.trace.jsonl`, a versioned value-free structural trace. The static
+renderer is the next implementation phase:
+
+```sh
 codex-flight-recorder render ./flight.trace.jsonl \
   --output ./flight.report.html
 ```
@@ -31,8 +39,11 @@ npm run check
 
 ## Privacy principle
 
-The default artifact is value-free by construction. The MVP will not contain a
-raw-capture mode and will make no external request.
+The trace artifact is value-free by construction. It stores recognized public
+method and status names, value types, capped collection counts, payload byte
+lengths, relative timing, and sequential aliases. It does not store raw payload
+values or original identifiers. The MVP has no raw-capture mode and makes no
+external request.
 
 ## License
 

@@ -2,7 +2,7 @@
 
 import { runCli } from "./cli-app.js";
 
-process.exitCode = runCli(process.argv.slice(2), {
+process.exitCode = await runCli(process.argv.slice(2), {
   stderr: (text) => process.stderr.write(text),
   stdout: (text) => process.stdout.write(text),
 });

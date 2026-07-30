@@ -12,3 +12,7 @@ and this project adheres to
 
 - Accepted MVP architecture.
 - Strict TypeScript project and executable CLI foundation.
+- Transparent `record` relay with bounded JSONL observation, exclusive
+  value-free trace output, deterministic aliases, and safe spawn errors.
+- Byte-equality, framing, overwrite, argument-validation, and privacy-canary
+  tests.
