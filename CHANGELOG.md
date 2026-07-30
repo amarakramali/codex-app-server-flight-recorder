@@ -8,6 +8,8 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-07-30
+
 ### Added
 
 - Accepted MVP architecture.
@@ -32,3 +34,8 @@ and this project adheres to
   by the real strict report renderer.
 - Cross-platform Node.js 20/24 CI, CodeQL analysis, full-history Gitleaks
   scanning, and Dependabot maintenance for npm and GitHub Actions.
+
+[Unreleased]:
+  https://github.com/amarakramali/codex-app-server-flight-recorder/compare/v0.1.0...HEAD
+[0.1.0]:
+  https://github.com/amarakramali/codex-app-server-flight-recorder/releases/tag/v0.1.0

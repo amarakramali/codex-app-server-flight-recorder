@@ -48,9 +48,13 @@ values before anything is written.
 
 ## Installation
 
-Node.js 20 or newer is required.
+Node.js 20 or newer is required. Install the verified GitHub release artifact:
 
-The package is not published yet. Install the release candidate from source:
+```sh
+npm install --global https://github.com/amarakramali/codex-app-server-flight-recorder/releases/download/v0.1.0/codex-app-server-flight-recorder-0.1.0.tgz
+```
+
+Alternatively, build the package from source:
 
 ```sh
 git clone https://github.com/amarakramali/codex-app-server-flight-recorder.git
@@ -60,7 +64,8 @@ npm pack
 npm install --global ./codex-app-server-flight-recorder-0.1.0.tgz
 ```
 
-After the first npm release, the intended installation command is:
+The package is not currently distributed through the npm registry. If that
+changes in a future release, the installation command will be:
 
 ```sh
 npm install --global codex-app-server-flight-recorder
