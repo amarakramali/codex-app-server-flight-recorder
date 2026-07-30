@@ -1,0 +1,66 @@
+{
+  "name": "codex-app-server-flight-recorder",
+  "version": "0.1.0",
+  "description": "Privacy-first lifecycle traces for Codex App Server clients.",
+  "type": "module",
+  "bin": {
+    "codex-flight-recorder": "./dist/cli.js"
+  },
+  "exports": {
+    ".": "./dist/cli-app.js"
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md",
+    "LICENSE",
+    "README.md",
+    "SECURITY.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "npm run clean && tsc -p tsconfig.build.json",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build && npm pack --dry-run",
+    "clean": "node ./scripts/clean.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint .",
+    "prepack": "npm run build",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "keywords": [
+    "codex",
+    "openai",
+    "app-server",
+    "json-rpc",
+    "observability",
+    "debugging",
+    "privacy"
+  ],
+  "author": "Amar",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/amarakramali/codex-app-server-flight-recorder.git"
+  },
+  "bugs": {
+    "url": "https://github.com/amarakramali/codex-app-server-flight-recorder/issues"
+  },
+  "homepage": "https://github.com/amarakramali/codex-app-server-flight-recorder#readme",
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "devDependencies": {
+    "@types/node": "^26.1.2",
+    "@vitest/coverage-v8": "^4.1.10",
+    "eslint": "^10.8.0",
+    "prettier": "^3.9.6",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.65.0",
+    "vitest": "^4.1.10"
+  }
+}

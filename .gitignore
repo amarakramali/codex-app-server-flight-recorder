@@ -1,0 +1,8 @@
+coverage/
+dist/
+node_modules/
+*.report.html
+*.summary.json
+*.trace.jsonl
+*.tgz
+
