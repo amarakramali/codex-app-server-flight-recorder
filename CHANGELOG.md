@@ -19,3 +19,5 @@ and this project adheres to
 - Codex lifecycle analysis for initialization, bidirectional request
   correlation, server requests, threads, turns, items, overloads, and
   open-at-exit anomalies.
+- Strict sanitized-trace validation, deterministic JSON summaries, and
+  atomically published script-free HTML lifecycle reports.

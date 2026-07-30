@@ -5,6 +5,13 @@ import {
   type RecordSessionOptions,
   type RecordSessionResult,
 } from "./record/record-session.js";
+import {
+  renderReport,
+  RenderReportError,
+  type RenderReportOptions,
+  type RenderReportResult,
+} from "./report/render-report.js";
+import { TraceFormatError } from "./report/trace-reader.js";
 
 export const VERSION = "0.1.0";
 
@@ -17,6 +24,9 @@ export interface CliRuntime {
   readonly record: (
     options: Omit<RecordSessionOptions, "errorOutput" | "input" | "output">,
   ) => Promise<RecordSessionResult>;
+  readonly render: (
+    options: RenderReportOptions,
+  ) => Promise<RenderReportResult>;
 }
 
 const HELP = `Codex App Server Flight Recorder
@@ -29,7 +39,7 @@ Usage:
   codex-flight-recorder --help
   codex-flight-recorder --version
 
-The render command is being built for v0.1.0.
+Both commands operate locally and make no network requests.
 `;
 
 export function formatHelp(): string {
@@ -41,6 +51,11 @@ interface ParsedRecordArguments {
   readonly childCommand: string;
   readonly maxObservedLineBytes: number;
   readonly outputPrefix: string;
+}
+
+interface ParsedRenderArguments {
+  readonly outputPath: string;
+  readonly tracePath: string;
 }
 
 function parsePositiveInteger(value: string): number | undefined {
@@ -128,6 +143,56 @@ export function parseRecordArguments(
   };
 }
 
+export function parseRenderArguments(
+  arguments_: readonly string[],
+): ParsedRenderArguments {
+  let outputPath: string | undefined;
+  let tracePath: string | undefined;
+
+  for (let index = 0; index < arguments_.length; index += 1) {
+    const argument = arguments_[index];
+    if (argument === "--output" || argument === "-o") {
+      const value = arguments_[index + 1];
+      if (
+        value === undefined ||
+        value.length === 0 ||
+        outputPath !== undefined
+      ) {
+        throw new RenderReportError(
+          "The render command requires exactly one non-empty --output value.",
+        );
+      }
+      outputPath = value;
+      index += 1;
+      continue;
+    }
+
+    if (argument === undefined || argument.startsWith("-")) {
+      throw new RenderReportError(
+        "The render command received an unknown option.",
+      );
+    }
+    if (tracePath !== undefined) {
+      throw new RenderReportError(
+        "The render command accepts exactly one sanitized trace.",
+      );
+    }
+    tracePath = argument;
+  }
+
+  if (tracePath === undefined) {
+    throw new RenderReportError(
+      "The render command requires a sanitized trace path.",
+    );
+  }
+  if (outputPath === undefined || !outputPath.endsWith(".html")) {
+    throw new RenderReportError(
+      "The render command requires --output <report.html>.",
+    );
+  }
+  return { outputPath, tracePath };
+}
+
 function defaultRuntime(): CliRuntime {
   return {
     record: (options) =>
@@ -137,6 +202,7 @@ function defaultRuntime(): CliRuntime {
         input: process.stdin,
         output: process.stdout,
       }),
+    render: renderReport,
   };
 }
 
@@ -176,10 +242,20 @@ export async function runCli(
   }
 
   if (command === "render") {
-    io.stderr(
-      "The render command is not implemented in this development build.\n",
-    );
-    return 2;
+    try {
+      await runtime.render(parseRenderArguments(arguments_.slice(1)));
+      return 0;
+    } catch (error) {
+      if (
+        error instanceof TraceFormatError ||
+        error instanceof RenderReportError
+      ) {
+        io.stderr(`${error.safeMessage}\n`);
+        return error.exitCode;
+      }
+      io.stderr("Flight Recorder report generation failed safely.\n");
+      return 1;
+    }
   }
 
   io.stderr(`Unknown command: ${command}\n\n${formatHelp()}`);

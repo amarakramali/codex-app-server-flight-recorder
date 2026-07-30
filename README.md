@@ -2,13 +2,12 @@
 
 Privacy-first lifecycle traces for Codex App Server clients.
 
-The project now has a transparent local stdio relay and a Codex-specific
-lifecycle analyzer. It is building the summary and static report that will
-present connection, request, thread, turn, item, and approval lifecycles without
-persisting prompts, commands, paths, tokens, or original identifiers.
+The project combines a transparent local stdio relay, a Codex-specific lifecycle
+analyzer, a deterministic JSON summary, and a static HTML timeline. Together
+they present connection, request, thread, turn, item, and approval lifecycles
+without persisting prompts, commands, paths, tokens, or original identifiers.
 
-The implementation is in active development and is not ready for installation or
-production use.
+The implementation is in active development and is not ready for production use.
 
 ## Development CLI
 
@@ -16,15 +15,19 @@ production use.
 codex-flight-recorder record --output ./flight -- codex app-server
 ```
 
-The `record` command already forwards binary stdio unchanged and writes
+The `record` command forwards binary stdio unchanged and writes
 `./flight.trace.jsonl`, a versioned value-free structural trace with lifecycle
-transitions and anomaly codes. The static renderer is the next implementation
-phase:
+transitions and anomaly codes.
 
 ```sh
 codex-flight-recorder render ./flight.trace.jsonl \
   --output ./flight.report.html
 ```
+
+`render` strictly validates the sanitized trace, then atomically creates a
+script-free HTML timeline and the sibling `./flight.summary.json`. A truncated
+final JSONL record is rendered with an explicit incomplete-capture warning;
+unknown fields or unsafe values are rejected.
 
 See [the accepted MVP architecture](docs/ARCHITECTURE.md) for the protocol,
 privacy, resilience, testing, and release contracts.

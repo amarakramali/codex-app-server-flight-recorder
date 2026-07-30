@@ -3,10 +3,12 @@ import { describe, expect, it, vi } from "vitest";
 import {
   formatHelp,
   parseRecordArguments,
+  parseRenderArguments,
   runCli,
   type CliRuntime,
   VERSION,
 } from "../../src/cli-app.js";
+import { TraceFormatError } from "../../src/report/trace-reader.js";
 
 function successfulRuntime(): CliRuntime {
   return {
@@ -14,6 +16,10 @@ function successfulRuntime(): CliRuntime {
       captureFailed: false,
       exitCode: 0,
       tracePath: "flight.trace.jsonl",
+    })),
+    render: vi.fn(async () => ({
+      reportPath: "flight.report.html",
+      summaryPath: "flight.summary.json",
     })),
   };
 }
@@ -74,6 +80,37 @@ describe("parseRecordArguments", () => {
   });
 });
 
+describe("parseRenderArguments", () => {
+  it("accepts one sanitized trace and one HTML output", () => {
+    expect(
+      parseRenderArguments([
+        "flight.trace.jsonl",
+        "--output",
+        "flight.report.html",
+      ]),
+    ).toEqual({
+      outputPath: "flight.report.html",
+      tracePath: "flight.trace.jsonl",
+    });
+  });
+
+  it.each([
+    [[], "requires a sanitized trace"],
+    [["flight.trace.jsonl"], "requires --output"],
+    [
+      ["one.trace.jsonl", "two.trace.jsonl", "-o", "report.html"],
+      "exactly one sanitized trace",
+    ],
+    [["flight.trace.jsonl", "--wat", "report.html"], "unknown option"],
+    [
+      ["flight.trace.jsonl", "-o", "report.txt"],
+      "requires --output <report.html>",
+    ],
+  ] as const)("rejects invalid render arguments", (arguments_, expected) => {
+    expect(() => parseRenderArguments(arguments_)).toThrow(expected);
+  });
+});
+
 describe("runCli", () => {
   it("prints help when no command is provided", async () => {
     await expect(invoke([])).resolves.toEqual({
@@ -99,7 +136,7 @@ describe("runCli", () => {
     }));
     const result = await invoke(
       ["record", "-o", "session", "--", "codex", "app-server"],
-      { record },
+      { ...successfulRuntime(), record },
     );
 
     expect(result).toEqual({ code: 17, stderr: "", stdout: "" });
@@ -129,12 +166,34 @@ describe("runCli", () => {
     expect(result.stderr).toContain("requires an App Server command");
   });
 
-  it("reports that render is not implemented yet", async () => {
-    const result = await invoke(["render"]);
+  it("runs render with validated paths", async () => {
+    const render = vi.fn(async () => ({
+      reportPath: "flight.report.html",
+      summaryPath: "flight.summary.json",
+    }));
+    const result = await invoke(
+      ["render", "flight.trace.jsonl", "--output", "flight.report.html"],
+      { ...successfulRuntime(), render },
+    );
 
-    expect(result.code).toBe(2);
-    expect(result.stdout).toBe("");
-    expect(result.stderr).toContain("render command is not implemented");
+    expect(result).toEqual({ code: 0, stderr: "", stdout: "" });
+    expect(render).toHaveBeenCalledWith({
+      outputPath: "flight.report.html",
+      tracePath: "flight.trace.jsonl",
+    });
+  });
+
+  it("returns the stable invalid-trace exit code", async () => {
+    const render = vi.fn(async () => {
+      throw new TraceFormatError();
+    });
+    const result = await invoke(
+      ["render", "bad.trace.jsonl", "-o", "report.html"],
+      { ...successfulRuntime(), render },
+    );
+
+    expect(result.code).toBe(65);
+    expect(result.stderr).toContain("not a valid sanitized trace");
   });
 
   it("rejects an unknown command", async () => {
